@@ -312,7 +312,8 @@ In the nine-parameter model, the student selected the next current $10.3\times$ 
 For a 50\,ms pulse, a first spike at 5\,ms and one at 20\,ms count as the same event. Nearly every recorded trial produced a spike, so even samples from another cell gave a low event error. Adjusting current gain reduced timing error from 12.34 to 7.90\,ms but increased the event Brier score. The first-spike curves revealed a systematic bias toward early firing that the event score missed.
 
 \subsection*{Reproducibility}
-The project repository contains the \repo{trace2spike/spectral_fit.py}{training} and \repo{trace2spike/response_transfer.py}{prediction} code, \href{https://github.com/Trace2Spike/one-step-posterior/tree/main/artifacts/active-inference}{weights} and an \repo{experiments/README.md}{experiment index}. Appendices~\ref{app:A}--\ref{app:E} give the protocols and results. Appendix~\ref{app:E.4} lists the reproduction commands. We used Python 3.12, PyTorch 2.9.1 on CPU and sbi 0.26.1.
+The project repository contains the \repo{trace2spike/spectral_fit.py}{training} and \repo{trace2spike/response_transfer.py}{prediction} code, \href{https://github.com/Trace2Spike/one-step-posterior/tree/main/artifacts/active-inference}{weights} and an \repo{experiments/README.md}{experiment index}. Appendices~\ref{app:A}--\ref{app:E} give the protocols and results. Appendix~\ref{app:E.4} lists the reproduction commands. We used Python 3.12, PyTorch 2.9.1 on CPU and sbi 0.26.1.\par
+{\small\project{\texttt{github.com/Trace2Spike/one-step-posterior}}\par}
 
 \begin{thebibliography}{10}\small\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
 \bibitem{goncalves} P. J. Gon\c{c}alves et al. Training deep neural density estimators to identify mechanistic models of neural dynamics. \href{https://elifesciences.org/articles/56261}{\emph{eLife}}, 9:e56261, 2020.

@@ -1,7 +1,25 @@
-# Locked contender and comparisons
+# Selected ensemble and comparison models
 
-The declared development criterion was met. In 151 recordings from 79 held development donors (821 held current levels), the selected ensemble had MAE 4.8967 spikes versus 4.9189 for the strongest non-diffusion control. The paired difference was −0.0222 spikes, 95% donor bootstrap interval [−0.0795, 0.0343]. This is a tentative advantage. Candidate and control both average four predictors. Three are identical: a median network trained on the original three-anchor design, a median network also trained with two alternative three-anchor designs on training cells only, and a boosted tree trained with those designs. For the fourth member, both have the same ABC-derived HH curve features and set architecture. The contender uses a learned joint residual diffusion followed by a sampled median. The control fits the median directly. Both average the four members after combining their three neural training seeds via the median. The contender predicts counts. Its output curve need not be realizable by one HH parameter vector.
+## Development results
 
-Other prospective comparisons include individual predictors, a matched gradient-boosting library (CatBoost), and region-wise convex stacks whose development predictions were computed with held donor folds. Report all methods. The mechanistic comparison uses the same bank of 6,144 HH parameter vectors. Four are selected per seed using anchor counts plus either a deterministic guide, empirical response draws, or diffusion response draws. Each selected vector is simulated at the target's exact held amplitudes with fresh matched noise. Diffusion-guided bank selection on development had MAE 5.54 spikes versus 5.65 for the deterministic guide. Parameters can be replayed. The selection rule does not give them Bayesian posterior probability weights.
+Across 151 recordings from 79 development donors (821 held current levels), the selected ensemble had a mean absolute error of 4.8967 spikes. The strongest non-diffusion control scored 4.9189. The difference of −0.0222 spikes met the [development criterion](protocol.md) for blind evaluation. The 95% donor bootstrap interval was [−0.0795, 0.0343].
 
-All model states, training seeds, the selection rule, stacking weights, and development errors are fixed in this revision. Blind forecasting reads only the three anchor counts and known design. The subsequent scoring command reads all hidden counts after an immutable prediction receipt has been published. Exact frozen files and code are included in the repository.
+## Ensemble comparison
+
+Both ensembles average four predictors. They share three members.
+
+1. A median network trained on the original three-anchor design.
+2. A median network trained on that design and two alternative three-anchor designs for the training cells.
+3. A boosted tree trained on the same three designs.
+
+The fourth member in each ensemble uses the same ABC-derived HH curve features and set architecture. The candidate learns a joint residual distribution by diffusion and takes the median of its samples. The control fits the median directly. For each neural predictor, take the median over three training seeds before averaging the four members. The ensemble predicts the count at each current without constraining the curve to a single HH parameter vector.
+
+Report the individual predictors, a matched CatBoost model and region-wise convex combinations fitted with out-of-fold predictions from held-out development donors.
+
+## Mechanistic comparison
+
+All guides use the same bank of 6,144 HH parameter vectors. Select four vectors per seed using the anchor counts together with a deterministic guide, empirical response draws or diffusion response draws. Simulate each selected vector at the exact held-out amplitudes with fresh matched noise. On development data, the diffusion guide scored 5.54 spikes MAE and the deterministic guide scored 5.65. The selected vectors support simulation replay. The selection rule ranks candidates without assigning Bayesian posterior probabilities.
+
+## Prediction and scoring
+
+This revision fixes the model states, training seeds, selection rule, stacking weights and development errors. Blind forecasting uses the three anchor counts and the planned grid. Publish the immutable prediction receipt before the scoring command reads the hidden counts. The repository includes the frozen files and code.

@@ -1,11 +1,23 @@
-# Replication across training seeds and a published HH diffusion baseline
+# Replication across training seeds and comparison with ConDiSim
 
-The seed-71 balanced mixture led the two design-shift tests. We retain those results. For a new comparison fix training seeds 71, 83 and 97; use identical 6,144-curve bank, parameter-group split, views and architectures for all seeds. Fit each seed's mixture coefficients by the existing rule on the same 512 calibration observations. Include the four-component non-diffusion mixture, its constituent models, and the published ConDiSim HH architecture as a new stand-alone comparator.
+The balanced mixture trained with seed 71 had the lowest energy score in both design-shift tests. Repeat the comparison with seeds 71, 83 and 97. Keep the bank of 6,144 curves, parameter-group split, design views and architectures fixed. Fit each seed's mixture coefficients by the original rule on the same 512 calibration observations. Include the four-component non-diffusion mixture, its constituents and the published ConDiSim HH architecture as a stand-alone comparator.
 
-ConDiSim uses the model, quadratic beta schedule, sampling rule, widths, optimizer and early stopping from the authors' HH implementation at 965a8f538eecb72192c008fefffdb2962639f97e. Change input and output dimensions to fit this task, standardize physical unit parameters using the training group, and standardize the six condition values. Preserve the full 300-step sampler and report how often it puts a parameter outside the physical prior. Clip those coordinates to the known prior bounds for the primary score, which can improve its pointwise distance to the truth; also report the raw score. Use the same four design views and grouped data split. Use batch size 128 for CPU training and a fixed validation noise draw to limit selection variance. This is a local re-evaluation of their method; their published seven-parameter, eight-feature experiment uses a different simulator and does not report our score.
+## ConDiSim adaptation
 
-Commit the fitted weight hashes before simulating 512 new cases per family (seed 912027). Use every predetermined seed, 128 nine-dimensional draws and the full-pair energy score; report per-seed means and marginal 90% coverage. The primary summary averages the three scores within each new observation before a paired 10,000-draw observation bootstrap. A claim of robust dominance requires superiority against all included non-diffusion methods and ConDiSim in both families, with a negative upper bound and the same direction in each training seed. Marginal bootstrap intervals condition on these three training runs.
+The original seven-parameter, eight-feature experiment used a different simulator. We evaluate ConDiSim on the same nine-parameter problem and energy score as the other methods. Use the model, quadratic beta schedule, sampling rule, widths, optimizer and early stopping from the authors' HH implementation at 965a8f538eecb72192c008fefffdb2962639f97e.
 
-### Exploratory transfer to previously reported recordings
+Adapt the input and output dimensions, standardize the physical parameters using the training group and standardize the six conditioning values. Use the same four design views and grouped data split. Train on CPU with batch size 128 and a fixed validation noise draw to reduce variation in model selection.
 
-Use only the frozen seed-71 parameter samplers and mixture weights for a separate retrospective replay on the 24 complete Allen cells and ten independent iSteps recordings. Use the same three counts to generate 32 parameter samples per method and cell. Simulate their responses at the exact withheld currents with common noise by draw number, then take the median. Also report marginal 90% posterior predictive coverage. Neither weights nor discrepancy terms are fitted to these recordings. Both biological test sets have previously published results from other models. This replay cannot function as a new blind test or establish that the real biophysical parameters were recovered.
+Run the full 300-step sampler and record how often it draws parameters outside the physical prior. For the primary score, clip these coordinates to the prior bounds. Clipping can reduce the distance to the true parameter, so report the raw score as well.
+
+## Evaluation
+
+Commit the fitted weight hashes before simulating 512 new cases per family (seed 912027). For each of the three seeds, use 128 nine-dimensional draws and the full-pair energy score. Report per-seed means and marginal 90% coverage.
+
+Average the three seed scores within each observation, then bootstrap paired observations 10,000 times. For each non-diffusion method and ConDiSim, compute the difference in energy score between the balanced mixture and that comparator. For each comparator in both families, the upper bound on the seed-averaged difference must fall below zero. The mean difference must also be negative for each training seed. The marginal intervals condition on the three training runs.
+
+## Retrospective prediction on recorded cells
+
+Replay the frozen seed-71 parameter samplers and mixture weights on 24 complete Allen cells and ten independent iSteps recordings. Earlier studies reported predictions from other models on both cohorts. This exploratory replay evaluates responses at withheld currents. The true biophysical parameters of these cells are unknown.
+
+Use the same three counts to generate 32 parameter samples per method and cell, without fitting weights or discrepancy terms to these recordings. Simulate responses at the exact withheld currents with common noise by draw number. Report the median response and marginal 90% posterior predictive coverage.

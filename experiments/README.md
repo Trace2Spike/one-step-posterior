@@ -27,4 +27,4 @@ These studies use different observations or parameter spaces. Each has its own e
 
 ## Reproduction
 
-Run `python scripts/verify_results.py` from the repository root to check the recorded summaries and file hashes. The [project guide](../README.md) lists dependencies for the test suite and model runs. Run experimental commands in a separate checkout if you want to keep the original timing files intact. Some commands regenerate result files in place. Replaying the external recording studies requires network access to the cited archives.
+Run `python scripts/verify_results.py` from the repository root to check the recorded summaries and file hashes. The [project guide](../README.md) lists dependencies for the test suite and model runs. Several scripts overwrite timing files and result tables. Use a separate checkout to preserve the archived measurements. The recording studies download data from the cited archives.

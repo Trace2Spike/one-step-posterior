@@ -1,10 +1,29 @@
-# Prospective external evaluation of the development-only guidance rule
+# External evaluation on human cortical recordings
 
-We freeze this protocol after inspecting the archive schema, stimulus designs, extraction code and recording identifiers, before reading the external held firing counts or running predictions. The fitted weights, candidate filter, and 27 Allen development curves are fixed at project revision 3c7a752. No human recording enters training, donor selection across recordings, method tuning or seed selection.
+We fixed the protocol after inspecting the archive schema, stimulus designs, extraction code and recording identifiers, before reading held-out counts or running predictions. Project revision 3c7a752 fixes the fitted weights, candidate filter and 27 Allen development curves. We reserved the human data for external evaluation, keeping them separate from training, donor selection, tuning and seed selection.
 
-- Source: all human records in the published feature file for DANDI 000293, version 0.220708.1652, at Neurosift analysis revision 3f9f262319ddfcd8d52e242f5351b95ce89278c9. SHA-256 of cell_features.json is 3caec7707879c323974d9a64b4506164f18be955cd45bda22b0063677be52c2d. This is an independently collected, convenience-sampled human archive. We use upstream counts from voltage recordings; the feature file does not establish unique tissue donors.
-- Primary task: predict counts on held positive amplitudes for records with step duration within 0.01 s of one second and at least six distinct positive commands. Round measured commands to the nearest 5 pA (to absorb digitization drift), ignore nonpositive levels, take median whole-step count on repeat sweeps. Include silent and atypical recordings. Each record uses the same three rank-based anchor currents as the primary Allen study. All models know the planned current grid. Human counts are stimulus-window counts, whereas the unchanged simulator counts a longer recording window.
-- Secondary duration-shift check: include every otherwise eligible recording with a measured duration of 0.5–1.5 s. Divide whole-step counts by duration in seconds for both anchors and scoring, treating the frozen model output as a one-second-equivalent rate. This is a rate-transfer sensitivity analysis; it assumes temporal averaging and does not correct for adaptation. It overlaps the primary records.
-- Confirmatory contrast: donor-guided minus anchor-only diffusion MAE; lower is better. Freeze 48 diffusion proposals, four retained, guidance weight one and training seeds 71, 83, 97. Compare directly with the 27-cell empirical donor curve, linear extrapolation and the threshold-power fit. As a mechanistic control guide 48 ABC-bank proposals with the identical loss and replay, also score the unguided ABC proposals. Select the 48 from the best 64 bank matches without replacement. No adjustments on the external data.
-- Average absolute error across held currents and seeds within each recording, then equally over recordings. Report paired differences, wins/ties/losses and a 95% percentile interval from 10,000 cluster bootstrap replicates, resampling subject-ID prefixes (upstream grouping convention), preserving recording weights. Prefixes are proxies, not verified patient identifiers. Also report equal-prefix means, per-seed and interpolation versus upper-range errors. No exclusions by performance or firing threshold.
-- Independent timing diagnostic: upstream absolute first-peak index and sampling rate locate the first peak after stimulus onset on the lowest positive sweep that fired in 500 ms. After freezing predictions, replay already selected HH candidates at this amplitude. Report response fraction and paired peak-latency error on model responses within the same 500 ms window, flag anchor versus held amplitude. Summarize nonresponses separately. The amplitude itself uses measured firing to define this diagnostic; it is not a blind prediction of rheobase. No timing data enter fitting. Select one illustrative trace/curve by lexical source asset ID rather than performance.
+## Recordings
+
+Use all human records in the published feature file for DANDI 000293, version 0.220708.1652, at Neurosift analysis revision 3f9f262319ddfcd8d52e242f5351b95ce89278c9. The SHA-256 digest of cell_features.json is 3caec7707879c323974d9a64b4506164f18be955cd45bda22b0063677be52c2d. This independently collected convenience sample supplies spike counts extracted from voltage recordings.
+
+## Held-out currents
+
+For the primary test, select recordings with step duration within 0.01 s of one second and at least six distinct positive commands. Round measured commands to the nearest 5 pA to allow for digitization drift, discard nonpositive levels and take the median whole-step count across repeat sweeps. Include silent and atypical recordings regardless of firing threshold or model performance.
+
+Use the same three rank-based anchor currents as in the Allen study. Give all models the planned current grid and predict counts at the held-out positive amplitudes. The human counts cover the stimulus window. The simulator retains its longer counting window.
+
+For the duration sensitivity analysis, include all otherwise eligible recordings with steps of 0.5–1.5 s, including the primary records. Divide whole-step counts by duration in seconds for both the anchors and the outcome. Interpret the frozen model output as a one-second-equivalent rate. This conversion averages firing over the step without correcting for adaptation.
+
+## Models and scoring
+
+The primary contrast is donor-guided diffusion MAE minus anchor-only diffusion MAE. Negative differences favor guidance. Use 48 diffusion proposals, retain four and set the guidance weight to one. Use training seeds 71, 83 and 97. Compare the frozen methods with the 27-cell empirical donor curve, linear extrapolation and the threshold-power fit.
+
+For the mechanistic control, draw 48 ABC proposals without replacement from the 64 best bank matches. Apply the same guidance loss and replay procedure and score the unguided ABC proposals as well.
+
+Average absolute error over held currents and seeds within a recording, then weight recordings equally. Report paired differences, counts of wins, ties and losses, and a 95% percentile interval from 10,000 cluster bootstrap replicates. Resample subject-ID prefixes following the archive convention and preserve recording weights. Prefixes approximate donor groups because the file lacks verified patient identifiers. Also report equal-prefix means, per-seed errors and separate errors for interpolation and the upper current range.
+
+## First-spike timing
+
+After freezing predictions, identify the lowest positive amplitude with a recorded spike within 500 ms. The observed response determines this amplitude, so the analysis measures timing conditional on firing at that current. Use the upstream absolute first-peak index and sampling rate to locate the first peak relative to stimulus onset.
+
+Replay the previously selected HH candidates at that amplitude. Report the response fraction and the paired peak-latency error for simulated responses within the same 500 ms window. Flag whether the amplitude was an anchor or a held-out current and summarize nonresponses separately. Timing data enter this diagnostic after fitting. Select one illustrative trace and curve by lexical source asset ID.

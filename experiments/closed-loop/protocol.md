@@ -6,4 +6,4 @@ For the initial comparison draw 512 new cells with seed 2480321 at 12 positive c
 
 For each decision draw 128 parameter vectors. Compare expected information gain, expected prediction error, fixed schedules and a threshold policy. For information gain use binned counts with noise of standard deviation 0.25 in log(1 + count) space. Evaluate held-out counts by piecewise linear interpolation with constant endpoints. Average absolute error within each cell first. A follow-up optimized the static schedule on training curves and a [second comparison](horizon.md) matched the planning horizon.
 
-Time the methods in interleaved order on one CPU thread, from a cached trace to the chosen current. Acquisition, physical delivery and inter-pulse intervals are outside this clock. The [local socket experiment](../active-inference/protocol.md) uses a different starting point.
+Interleave the methods on one CPU thread. Start the timer with a cached trace and stop when the policy selects a current. The [local socket experiment](../active-inference/protocol.md) measures time from stimulus onset to receipt of the next command.

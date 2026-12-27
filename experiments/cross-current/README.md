@@ -2,7 +2,7 @@
 
 The observations here are measured spike counts at three currents. [Held-out predictions](held-predictions.csv) and [cell-level errors](per-cell.json) allow comparisons across currents. The [main results](results.json) and [independent cohort](external/results.json) use held-out cells. See also the [human transfer study](human/README.md) and [nine-parameter benchmark](../frontier/README.md).
 
-Training and recording acquisition may take considerable time. Run the script from a fresh checkout to keep the archived tables unchanged.
+The script downloads recordings, trains the models and regenerates the tables. Run it in a fresh checkout to preserve the archived results.
 
 ## Run from the repository root
 

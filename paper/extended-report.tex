@@ -1,4 +1,5 @@
-% Compile twice with XeLaTeX. All seven figures are included in figures/.
+% Standalone appendix. Compile twice with XeLaTeX using the two figures for C1 and E1.
+% Retain the original PDF filename so links in circulated copies of the report resolve.
 \documentclass[11pt,a4paper]{article}
 \usepackage[left=22.7mm,right=22.7mm,top=24.5mm,bottom=22mm,headheight=14pt,headsep=17pt,footskip=10mm]{geometry}
 \usepackage{amsmath,amssymb,fontspec,unicode-math}
@@ -8,8 +9,8 @@
 \usepackage{booktabs,array,graphicx,microtype,caption,fancyhdr,titlesec}
 \usepackage{hyperref}
 \hypersetup{hidelinks,
-  pdftitle={One-Step Diffusion Posterior Sampling for Cross-Stimulus Neuronal Prediction},
-  pdfsubject={Extended report with technical appendices}}
+  pdftitle={Technical appendix to One-Step Diffusion Posterior Sampling for Cross-Stimulus Neuronal Prediction},
+  pdfsubject={Trace2Spike. Experimental protocols, controls and reproduction commands}}
 \captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=period,skip=5pt,justification=justified,singlelinecheck=false}
 \captionsetup[table]{position=above}
 \setlength{\parindent}{0pt}
@@ -21,313 +22,24 @@
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0.35pt}
-\fancyhead[L]{\small One-Step Diffusion Posterior Sampling}
-\fancyhead[R]{\small Fudan University\enspace$\cdot$\enspace Diffusion Models}
+\fancyhead[L]{\small One-Step Diffusion Posterior Sampling\enspace$\cdot$\enspace\emph{Technical appendix}}
+\fancyhead[R]{\small\repo{paper/report.pdf}{Main report}\enspace$\cdot$\enspace\project{GitHub}}
 \fancyfoot[C]{\small\thepage}
 \fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
 \titleformat{\section}{\fontsize{14.4}{17}\selectfont\bfseries}{\thesection}{0.68em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.7em}{}
 \titlespacing*{\section}{0pt}{10pt}{4pt}
 \titlespacing*{\subsection}{0pt}{9pt}{3pt}
-\newcommand{\E}{\mathbb{E}}
 \newcommand{\repo}[2]{\href{https://github.com/Trace2Spike/one-step-posterior/blob/main/#1}{#2}}
 \newcommand{\project}[1]{\href{https://github.com/Trace2Spike/one-step-posterior}{#1}}
 \newenvironment{exhibit}{\par\vspace{3pt}\begin{minipage}{\linewidth}\centering}{\end{minipage}\par\vspace{3pt}}
+\newcommand{\entry}[2]{\hyperref[app:#1]{\textbf{#1}\enspace #2\enspace\textit{\pageref*{app:#1}}}}
 \begin{document}
 \fontsize{10.95}{14.45}\selectfont
 \setlength{\abovedisplayskip}{10pt}
 \setlength{\belowdisplayskip}{10pt}
 \setlength{\abovedisplayshortskip}{6pt}
 \setlength{\belowdisplayshortskip}{7pt}
-\thispagestyle{plain}
-{\centering
-{\fontsize{20.7}{24}\selectfont\bfseries One-Step Diffusion Posterior Sampling\\
-for Cross-Stimulus Neuronal Prediction\par}
-\vspace{5pt}
-{\small\emph{Extended report}\enspace$\cdot$\enspace\repo{paper/report.pdf}{Eight-page version}\enspace$\cdot$\enspace\project{\texttt{github.com/Trace2Spike/one-step-posterior}}\par}
-}
-\vspace{6pt}
-\textbf{Abstract.}\enspace
-We use three voltage traces to predict whether a neuron will fire under a new current. We distill a 32-step diffusion teacher into a one-step student and refine it with the energy score. We then simulate each new stimulus with the same set of posterior samples. For a 5\,ms pulse in 4,096 simulated neurons, the Brier score fell from 0.0947 with a point estimate to 0.0678 with the student, a 28.4\% reduction. The largest gains occurred near the firing threshold.
-
-In a two-conductance model, the student drew 256 parameter pairs $101.5\times$ faster than the teacher. In closed-loop simulations, it selected the next current $10.3\times$ faster than a spline flow. With a fixed current order, adaptive stopping saved 21.9\% of pulses at similar accuracy in classifying input synchrony. In 44 recorded neurons, the student predicted a spike in 81.9\% of trials within the first 5\,ms of a 50\,ms pulse. The observed fraction was 4.5\%.
-
-\begin{exhibit}
-\includegraphics[width=\linewidth]{figures/cell.pdf}
-\captionof{figure}{Predictions for one simulated neuron. The three voltage traces (a) yield 128 posterior samples, shown here for sodium and potassium conductances (b). The diamond marks the true pair. In (c) we simulate each pulse with the same 64 draws. Each blue square marks a simulation that produced a spike.}
-\label{fig:method}
-\end{exhibit}
-
-\section{Introduction}
-Recording time limits how many currents we can test on a single neuron. Several combinations of ion channel conductances can explain the same response to a long current step yet give different predictions for a brief pulse. In Figure~\ref{fig:method}, 40 of 64 parameter draws produced a spike under the 5\,ms pulse, giving a firing probability of 62.5\%. The simulated neuron itself remained silent on this pulse and fired on the 10\,ms pulse.
-
-Simulation-based inference uses synthetic recordings to estimate the distribution of parameters consistent with the data~\cite{goncalves}. Conditional diffusion models can sample such distributions~\cite{geffner,sharrock}, including for Hodgkin--Huxley neurons~\cite{condisim}. We combine few-step sampling~\cite{cmpe} with training by proper scoring rules~\cite{pacchiardi,gneiting}.
-
-Our experiments compare point and ensemble predictions, isolate the effect of distillation and measure the cost of choosing the next current. We also test when to stop collecting traces and how well the model predicts spike times in recorded cells.
-\clearpage
-\section{One-step posterior sampling and prediction}
-\label{sec:method}
-\subsection*{Voltage recordings and model parameters}
-For one neuron, let $\mathcal D=\{(I_j,V_j)\}_{j=1}^{3}$ denote the applied currents and voltage traces. Our single-compartment Hodgkin--Huxley model has five intrinsic parameters,
-\[
-\theta=(g_{\mathrm{Na}},g_{\mathrm{K}},g_{\mathrm{leak}},g_{\mathrm{M}},A).
-\]
-The four conductances govern sodium, potassium, leak and slow potassium currents. The effective area $A$ converts current to current density. We infer whether excitatory and inhibitory inputs share events ($m=1$) or arrive independently ($m=0$), marginalizing over four background rates.
-
-The encoder pools stimulus identity, spike counts and times, voltage statistics, action potential slopes and subthreshold power in six frequency bands into a 64-dimensional vector $x=E(\mathcal D)$. During training we randomly mask stimuli so the encoder learns from different subsets of traces. We freeze the encoder and use $x$ to estimate the joint posterior $q(\theta,m\mid x)$.
-
-We transform each intrinsic parameter to its prior quantile $u_k$ and set $u_6=(m+r)/2$ for $r\sim\mathcal U(0,1)$. We train in standard normal coordinates $z=\Phi^{-1}(u)$ and invert the transform for simulation.
-
-\subsection*{Diffusion teacher and one-step student}
-The teacher learns the conditional score $\nabla_{z_t}\log p_t(z_t\mid x)$ of the noisy parameters $z_t$ at each noise level $t$ of a variance-preserving diffusion~\cite{sharrock}. Starting from $\epsilon\sim\mathcal N(0,I)$, it takes 32 Euler steps along the probability-flow ordinary differential equation to obtain $T_\psi^{(32)}(x,\epsilon)$.
-
-We train the student to match the teacher's endpoint for the same $x$ and $\epsilon$ by minimizing
-\begin{equation}
-\mathcal L_{\mathrm{end}}(\phi)
-=\E_{x,\epsilon}\bigl[\|G_\phi(x,\epsilon)-T^{(32)}_\psi(x,\epsilon)\|_2^2\bigr].
-\label{eq:endpoint}
-\end{equation}
-The student uses two hidden layers of 96 units each to predict a residual that it adds to $\epsilon$. A single forward pass maps a batch of independent noise vectors to parameter samples.
-
-We refine the student using the true parameters $z$ from each simulation. For independent $\epsilon,\epsilon'$, write $S=G_\phi(x,\epsilon)$ and $S'=G_\phi(x,\epsilon')$. We minimize the energy score
-\begin{equation}
-\mathcal L_{\mathrm{ES}}(\phi)
-=\E_{x,z}\!\left[\E_{\epsilon}\|S-z\|_2-\tfrac{1}{2}\E_{\epsilon,\epsilon'}\|S-S'\|_2\right].
-\label{eq:energy}
-\end{equation}
-The first term measures distance to the true parameters. The second rewards dispersion among draws. We use eight draws and four disjoint pairs per context during training and 32 fixed draws for validation. We call the refined generator the one-step student.
-
-\subsection*{Prediction under a new stimulus}
-For a new stimulus $I_*$, we simulate a voltage trace for each sampled $\theta^{(k)}$. Let $h(V)=1$ if the neuron spikes in the evaluation window and $0$ otherwise. We estimate the firing probability by
-\begin{equation}
-\widehat p(\mathrm{spike}\mid I_*,\mathcal D)
-=\frac{1}{K}\sum_{k=1}^{K} h\!\left(V(\theta^{(k)},I_*)\right),
-\qquad \theta^{(k)}\sim q(\theta\mid E(\mathcal D)).
-\label{eq:predict}
-\end{equation}
-We estimate input synchrony from 128 draws per cell and reuse the first 64 for every test pulse. The simulations start at rest with background input and observation noise switched off. For a given pulse, variation across simulations therefore reflects uncertainty in $\theta$. With $K$ independent draws and firing probability $p$, the sampling variance is $p(1-p)/K$.
-\clearpage
-\section{Experimental design}
-\label{sec:setup}
-
-\begin{exhibit}
-\small
-\captionof{table}{Experimental comparisons. Both recording studies use the same frozen five-parameter model.}
-\label{tab:design}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
-\toprule
-Experiment & Comparison & Main outcome\\
-\midrule
-Five-parameter simulation & Ensembles vs.\ point estimate & Spike probability error\\
-Two-conductance inference & Teacher vs.\ one-step students & Distribution quality and time\\
-Teacher ablation & Distillation vs.\ training from scratch & Prediction error\\
-Sampling budget & 8 to 128 draws per cell & Brier score and prediction time\\
-Closed-loop stimulation & Current selection and replanning & Decision time and count error\\
-Adaptive stopping & Fixed vs.\ variable pulse count & Pulses and synchrony accuracy\\
-Recorded cells, iSteps & Transfer across current amplitudes & Spikes and voltage\\
-Recorded cells, short pulses & Transfer across pulse durations & Spike occurrence and timing\\
-\bottomrule
-\end{tabular*}
-\end{exhibit}
-
-\subsection*{Simulation and held-out stimuli}
-We used 4,096 simulated cells for training, 768 for validation and 2,048 to choose the current order. Two test cohorts of 2,048 cells each received 480\,ms steps at $+360$, $-1{,}080$ and $-360$\,pA. Each step followed a 50\,ms baseline. We integrated at 0.05\,ms intervals and sampled voltage every 0.25\,ms.
-
-For each pulse duration in Table~\ref{tab:query}, we chose the amplitude that brought the firing rate closest to 50\% in 512 training cells. The primary pulse lasted 5\,ms at 810\,pA. We counted a spike if voltage reached $-10$\,mV between onset and 15\,ms after offset. For 512 randomly selected cells per cohort, we also crossed eight amplitudes (135--2,430\,pA) with five durations (1--20\,ms).
-
-\subsection*{Baselines and evaluation}
-The encoder's regression head gives a point estimate. To form an ensemble, we added five-dimensional residuals from validation cells in latent space. We also fitted a five-component, full-covariance mixture density network (MDN) and a conditional spline flow. A separate classifier learned from the training cells' spike responses to the three test pulses.
-
-We report the Brier score $N^{-1}\sum_i(\widehat p_i-y_i)^2$ for binary outcome $y_i$ and classification accuracy at a threshold of 0.5. For paired 95\% bootstrap intervals, we resampled cells jointly across methods. For the teacher ablation we first averaged losses over five seeds per cell.
-
-After 20 warm-up runs, we interleaved methods on the same 128 validation cells. Each timed call drew $K$ fresh samples and predicted responses to all three pulses.
-
-\subsection*{Sequential measurements}
-In the nine-parameter model, each spike count updates the posterior. A forward network uses 128 draws to select the current with the lowest expected prediction error. In the five-parameter model, we fixed the order and stopped when either class reached probability 0.82 or after five pulses. On 1,536 calibration cells, this threshold minimized mean pulse count subject to a one-sided 95\% lower confidence bound of at least 90\% for accuracy.
-
-\subsection*{Recorded neurons}
-For ten iSteps cells~\cite{isteps}, we compared the student with linear interpolation on 18 responses per cell (480\,ms) given steps at $+100$, $-100$ and $+300$\,pA. For 44 juvenile rat cortical cells~\cite{reva}, we used three steps per cell to predict 1,142 responses to 50\,ms pulses. Of these cells, 35 also received a 3.5\,ms pulse. We weighted cells equally and scored spikes through 4\,ms after offset.
-\clearpage
-\section{Results}
-\label{sec:results}
-\subsection{Cross-stimulus prediction in simulated neurons}
-
-The one-step student reduced the Brier score relative to the point estimate for all three pulses (Table~\ref{tab:query}). For the 5\,ms pulse, the score fell from 0.0947 to 0.0678. The reduction was 0.0311 in cohort 1 (paired 95\% interval $[0.0227,0.0397]$) and 0.0228 in cohort 2 ($[0.0150,0.0308]$).
-
-\begin{exhibit}
-\small
-\captionof{table}{Brier scores for 4,096 held-out simulated neurons. Lower scores indicate more accurate probabilities. Each ensemble reuses 64 parameter draws across pulses. The student uses training seed 71.}
-\label{tab:query}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Method & 2\,ms, 1,620\,pA & 5\,ms, 810\,pA & 10\,ms, 540\,pA\\
-\midrule
-Point estimate & 0.0869 & 0.0947 & 0.1008\\
-One-step student & 0.0662 & 0.0678 & 0.0716\\
-Point estimate + residuals & 0.0644 & 0.0675 & 0.0752\\
-Mixture density network & 0.0635 & 0.0651 & 0.0701\\
-Conditional spline flow & 0.0625 & 0.0656 & 0.0689\\
-\midrule
-Target-specific classifier & 0.0564 & 0.0566 & 0.0630\\
-\bottomrule
-\end{tabular*}
-\end{exhibit}
-
-For the 5\,ms pulse, binary accuracy was 90.5\% with the point estimate and 90.2\% with the student. A single simulation assigns probability zero or one. For the 161 cells with student predictions between 70\% and 80\%, the mean prediction was 75.3\% and the observed firing rate was 72.0\%.
-
-Adding validation residuals to the point estimate brought the score to 0.0675, close to the student's 0.0678. The MDN and spline flow scored 0.0651 and 0.0656. The classifier trained directly on the pulse outcomes had the lowest score on each pulse, including 0.0566 on the 5\,ms pulse.
-
-To test how much the pairing of parameter values mattered, we shuffled each parameter independently across the 64 draws within each cell. This preserved the marginal distributions and changed the 5\,ms Brier score from 0.0678 to 0.0680 (Appendix~\ref{app:C.1}).
-
-\begin{exhibit}
-\includegraphics[width=\linewidth]{figures/stimulus-grid.pdf}
-\captionof{figure}{Response to 40 stimuli in 1,024 cells. Panel a shows the fraction of cells that fired. Panel b gives the Brier score for the student minus that for the point estimate. Darker blue in b indicates a larger reduction in error. Red outlines mark firing rates between 20\% and 80\%.}
-\label{fig:grid}
-\end{exhibit}
-
-The largest reductions occurred near the firing threshold (Figure~\ref{fig:grid}). At 20\,ms and 405\,pA, 44\% of cells fired and the score fell by 0.043. Across the nine outlined stimuli the mean score fell from 0.0929 to 0.0657, a paired difference of $-0.0272$ (95\% interval $[-0.0318,-0.0226]$). The reductions averaged 0.0025 below a firing rate of 20\% and 0.0059 above 80\%. For the nine intermediate stimuli, the residual ensemble, MDN and flow scored 0.0687, 0.0653 and 0.0638 (Appendix~\ref{app:C.4}).
-\clearpage
-\subsection{Distribution quality and the effect of distillation}
-Several ensembles achieved similar Brier scores in Table~\ref{tab:query}. To isolate the contribution of the teacher, we trained the same generator with and without distillation.
-
-\subsection*{Inferring two conductances}
-We inferred sodium and potassium conductances from seven voltage summaries, using 8,192 training and validation pairs per seed. We scaled each conductance by its prior range and computed energy scores from 256 draws per case. We also tested how well a classifier could distinguish true observation--parameter pairs from pairs with sampled parameters. The closer the accuracy is to 50\%, the harder it is for the classifier to tell the two groups apart.
-
-\begin{exhibit}
-\small
-\captionof{table}{\repo{experiments/extended/hh.csv}{Two-conductance benchmark}. Energy scores use 192 test cases per seed. The classifier uses 9,216 test observations in total. We timed 256 draws on one CPU thread and report the median of the three seed-specific medians.}
-\label{tab:two}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Sampler & Energy score & Classifier accuracy & Time for 256 draws\\
-\midrule
-32-step diffusion teacher & 0.0257 & 62.1\% & 26.466\,ms\\
-One-step student, endpoints only & 0.0254 & 62.3\% & 0.256\,ms\\
-One-step student, trained from scratch & 0.0182 & 59.6\% & 0.262\,ms\\
-One-step student, distilled and refined & 0.0104 & 52.6\% & 0.261\,ms\\
-\bottomrule
-\end{tabular*}
-\end{exhibit}
-
-The endpoint student closely matched the teacher's energy score (0.0254 versus 0.0257). Refinement lowered the score to 0.0104 and brought classifier accuracy down to 52.6\% (Table~\ref{tab:two}). The refined student scored 0.0078 lower than the student trained from scratch (paired 95\% interval for the reduction $[0.0070,0.0087]$). It drew 256 pairs $101.5\times$ faster than the teacher. Its nominal 90\% intervals covered 96.4\% of true sodium and 93.8\% of true potassium conductances (Appendix~\ref{app:B.1}).
-
-\subsection*{Predicting spikes with five parameters}
-For each of five seeds, the two students shared initial weights, encoder, simulations, batch order and evaluation noise. One student first completed 32 epochs of distillation. Both then trained on the energy score for up to 80 epochs with early stopping. We also trained from scratch with a 112-epoch limit to match the total budget.
-
-\begin{exhibit}
-\includegraphics[width=\linewidth]{figures/seeds.pdf}
-
-\captionof{figure}{Effect of distillation on the 5\,ms Brier score. Each row connects the two cohorts for \repo{experiments/claim-check/teacher.json}{one training seed}. The cohorts favored different initializations for four of the five seeds.}
-\label{fig:seeds}
-\end{exhibit}
-
-Across cohorts and seeds, the Brier score averaged 0.06758 with distillation and 0.06717 from scratch (0.06726 with the longer budget). The mean differences in Figure~\ref{fig:seeds} were $+0.00023$ in cohort 1 (95\% interval $[-0.00119,+0.00166]$) and $+0.00058$ in cohort 2 ($[-0.00089,+0.00218]$).
-
-On the five prior-quantile coordinates, energy scores were 0.25805 and 0.25810 with distillation and 0.25767 and 0.25731 from scratch (Appendix~\ref{app:C.2}).
-\clearpage
-\subsection{Sampling budget and end-to-end prediction time}
-At $K=64$ draws per cell, replacing the spline flow with the one-step student cut median encoding and sampling time by 85\%, from 2.863 to 0.418\,ms. Predicting three responses required 192 simulations with either sampler. Including these simulations, the median time per cell fell by 28\%, from 9.689 to 6.969\,ms.
-
-\begin{exhibit}
-\includegraphics[width=\linewidth]{figures/sampling-budget.pdf}
-\captionof{figure}{Brier score for the 5\,ms pulse by sample count (a) and median time to predict all three responses (b). Timing starts from cached features and uses one CPU thread. Both students use seed 71.}
-\label{fig:cost}
-\end{exhibit}
-
-The student's Brier score fell from 0.0754 at 8 draws to 0.0692 at 32 draws as prediction time rose from 1.30 to 3.84\,ms (Figure~\ref{fig:cost}). At 32 draws, the MDN scored 0.0667 in 3.86\,ms. With 128 draws the student improved by another 0.0016 to 0.0676 and took 13.53\,ms.
-
-For each $K$, we divided 128 draws into disjoint blocks of $K$ and averaged the block scores. At $K=64$, the student scored 0.0681 across both blocks and 0.0678 on the first (Table~\ref{tab:query}). In cohort 1, 16 draws gave the fastest prediction meeting the \repo{experiments/sampling-supplement/target.csv}{Brier target of 0.070} for all five methods. At that budget, all five scores exceeded 0.070 in cohort 2 (Appendix~\ref{app:C.3}).
-
-\subsection{Closed-loop stimulus selection and adaptive stopping}
-\label{sec:loop}
-\begin{exhibit}
-\small
-\captionof{table}{Sequential measurements in simulation. We measured decision time and count error in two nine-parameter experiments. The last two rows use the five-parameter model with a fixed current order.}
-\label{tab:loop}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllr@{}}
-\toprule
-Outcome & Reference & Comparison & Change\\
-\midrule
-\repo{experiments/closed-loop/latency.json}{Median decision time} & Spline flow, 8.096\,ms & One-step student, 0.783\,ms & $10.3\times$ faster\\
-\repo{experiments/closed-loop/horizon.json}{Mean absolute count error} & Fixed currents, 3.13 & Replanned currents, 3.16 & $+0.03$ spikes\\
-\repo{experiments/active-inference/summary.json}{Mean pulses per cell} & Fixed budget, 3.000 & Adaptive stopping, 2.344 & $-21.9\%$\\
-Synchrony accuracy & Fixed budget, 91.6\% & Adaptive stopping, 91.9\% & $+0.3$ pp\\
-\bottomrule
-\end{tabular*}
-\end{exhibit}
-
-We timed 384 decisions per method, from reading a cached voltage trace to selecting a current (64 cells, two histories, three seeds). The student completed 94.3\% within 1\,ms (Appendix~\ref{app:E.1}). In an \repo{experiments/closed-loop/horizon.md}{independent test} on 1,024 cells, we interpolated spike counts at held-out currents after three pulses. The paired difference in mean absolute error between replanning and the optimized fixed schedule was $+0.03$ spikes (95\% interval $[-0.25,+0.31]$).
-
-Across 4,096 cells, adaptive stopping reduced the mean number of pulses from 3 to 2.344 (Appendix~\ref{app:E.2}). A \repo{experiments/active-inference/summary.json}{direct classifier} with its own stopping threshold averaged 2.25 pulses at 91.2\% accuracy.
-
-We also replayed four recorded responses through a controller that used the baseline and first 0.5\,ms of each trace to select a second current. In two runs of 1,000 replays each, the next command reached a local receiver within 1\,ms of onset in \repo{experiments/active-inference/latency.json}{80.1\%} and \repo{experiments/active-inference/latency-repeat.json}{71.2\%} of trials (Appendix~\ref{app:E.3}).
-\clearpage
-\subsection{Spike occurrence and timing in recorded neurons}
-On 180 held-out iSteps responses, interpolation scored 0.1022 and the student 0.1207 (paired Brier difference $+0.0184$, 95\% interval $[-0.0566,+0.0942]$). Mean absolute errors were 4.78 and 34.68 spikes for spike counts and 3.03 and 9.69\,mV for mean voltage in 20\,ms windows.
-
-At $+200$\,pA, halfway between the two positive steps, interpolation scored 0.1000 and the student 0.1120. We repeated this comparison in simulation with currents scaled by 3.6, placing the test step at $+720$\,pA. In two \repo{experiments/claim-check/matched.json}{groups of 256 simulated cells}, the student scored 0.0700 and 0.0747 versus 0.1152 and 0.1230 for interpolation. Its spike count errors were also lower (7.10 and 6.74 versus 12.21 and 12.24 spikes, Appendix~\ref{app:D.1}).
-
-\subsection*{Responses to short pulses}
-In the second archive, 1,077 of 1,142 trials with a 50\,ms pulse elicited a spike. The student correctly classified all 1,077 firing trials and 5 of the 65 silent trials. Substituting another cell's samples raised the Brier score from 0.0477 to 0.0490 (Table~\ref{tab:real}). For the 3.5\,ms pulse, the student assigned a firing probability of one to all 35 cells. Twenty-six fired.
-
-\begin{exhibit}
-\small
-\captionof{table}{Event Brier score and mean absolute error (MAE) of the predicted \repo{experiments/cross-waveform/time-scores.json}{median first-spike time}. For silent trials, we used the end of the scoring window as the first-spike time.}
-\label{tab:real}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-& \multicolumn{2}{c}{50\,ms pulse} & 3.5\,ms pulse\\
-\cmidrule(lr){2-3}\cmidrule(l){4-4}
-Method & Event Brier & Time MAE (ms) & Event Brier\\
-\midrule
-One-step student & 0.0477 & 12.34 & 0.2571\\
-Student, samples from another cell & 0.0490 & 11.63 & 0.2571\\
-Prior samples & 0.0501 & 10.04 & 0.2432\\
-Conditional spline flow & 0.0520 & 12.03 & 0.2571\\
-Mixture density network & 0.0537 & 10.54 & 0.2514\\
-Point estimate + residuals & 0.0572 & 9.95 & 0.2473\\
-\bottomrule
-\end{tabular*}
-\end{exhibit}
-
-The largest discrepancy appeared early in the 50\,ms pulse (Figure~\ref{fig:time}). By 5\,ms the student predicted a spike in 81.9\% of trials, compared with 4.5\% observed. By 10\,ms the fractions were 95.1\% and 44.1\%. By the end of the scoring window at 54\,ms, they were 98.9\% and 94.3\%.
-
-\begin{exhibit}
-\includegraphics[width=\linewidth]{figures/first-spike.pdf}
-\captionof{figure}{Cumulative fraction of trials with a first spike, averaged across 44 cells for 50\,ms pulses (a) and 35 cells for 3.5\,ms pulses (b). Dotted lines mark pulse offset.}
-\label{fig:time}
-\end{exhibit}
-
-In a follow-up analysis, we fitted a current multiplier to the first 54\,ms of each cell's three long recordings. For 50\,ms pulses, adjusting the gain reduced timing error from 12.34 to 7.90\,ms and increased the event Brier score from 0.0477 to 0.0890 (Appendix~\ref{app:D.3}).
-\clearpage
-\section{Discussion and conclusion}
-Near the firing threshold, a small change in conductance can determine whether a pulse elicits a spike. This is where averaging over parameter samples helped most. On the 5\,ms pulse the student reduced the Brier score by 28.4\% relative to a single fitted vector, while the two methods classified nearly the same fraction of cells correctly (90.2\% and 90.5\%).
-
-The choice of sampler had a smaller effect on the 5\,ms score. Adding validation residuals to the point estimate gave 0.0675, close to the student's 0.0678. Breaking the dependence between parameters by shuffling each coordinate changed the score by 0.0002. Across five seeds, the distilled student and the same network trained from scratch also gave similar prediction errors.
-
-Distillation improved the energy score in the two-conductance model, where the refined student sampled $101.5\times$ faster than its teacher. In the five-parameter model each additional stimulus required a fresh simulation for every draw. For three pulses, replacing the flow with the student cut sampling and encoding time by 85\% and total prediction time by 28\%.
-
-In the nine-parameter model, the student selected the next current $10.3\times$ faster than the flow. After three pulses, replanning and an optimized fixed schedule gave similar spike count errors. In the five-parameter model, we kept the current order fixed and let each cell's responses determine when to stop. This saved 21.9\% of pulses. Synchrony accuracy was 91.9\% with adaptive stopping and 91.6\% with three pulses.
-
-For a 50\,ms pulse, a first spike at 5\,ms and one at 20\,ms count as the same event. Nearly every recorded trial produced a spike, so even samples from another cell gave a low event error. Adjusting current gain reduced timing error from 12.34 to 7.90\,ms but increased the event Brier score. The first-spike curves revealed a systematic bias toward early firing that the event score missed.
-
-\subsection*{Reproducibility}
-The project repository contains the \repo{trace2spike/spectral_fit.py}{training} and \repo{trace2spike/response_transfer.py}{prediction} code, \href{https://github.com/Trace2Spike/one-step-posterior/tree/main/artifacts/active-inference}{weights} and an \repo{experiments/README.md}{experiment index}. Appendices~\ref{app:A}--\ref{app:E} give the protocols and results. Appendix~\ref{app:E.4} lists the reproduction commands. We used Python 3.12, PyTorch 2.9.1 on CPU and sbi 0.26.1.\par
-{\small\project{\texttt{github.com/Trace2Spike/one-step-posterior}}\par}
-
-\begin{thebibliography}{10}\small\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
-\bibitem{goncalves} P. J. Gon\c{c}alves et al. Training deep neural density estimators to identify mechanistic models of neural dynamics. \href{https://elifesciences.org/articles/56261}{\emph{eLife}}, 9:e56261, 2020.
-\bibitem{geffner} T. Geffner, G. Papamakarios, and A. Mnih. Compositional score modeling for simulation-based inference. \href{https://proceedings.mlr.press/v202/geffner23a.html}{\emph{ICML}}, 2023.
-\bibitem{sharrock} L. Sharrock, J. Simons, S. Liu, and M. Beaumont. Sequential neural score estimation: Likelihood-free inference with conditional score based diffusion models. \href{https://proceedings.mlr.press/v235/sharrock24a.html}{\emph{ICML}}, 2024.
-\bibitem{condisim} M. Nautiyal, A. Hellander, and P. Singh. ConDiSim: Conditional diffusion models for simulation-based inference. \href{https://proceedings.mlr.press/v300/nautiyal26a.html}{\emph{AISTATS}}, 2026.
-\bibitem{cmpe} M. Schmitt, V. Pratz, U. K\"othe, P.-C. B\"urkner, and S. T. Radev. Consistency models for scalable and fast simulation-based inference. \href{https://papers.nips.cc/paper_files/paper/2024/hash/e58026e2b2929108e1bd24cbfa1c8e4b-Abstract-Conference.html}{\emph{NeurIPS}}, 2024.
-\bibitem{pacchiardi} L. Pacchiardi and R. Dutta. Likelihood-free inference with generative neural networks via scoring rule minimization. \href{https://arxiv.org/abs/2205.15784}{\emph{arXiv:2205.15784}}, 2022.
-\bibitem{gneiting} T. Gneiting and A. E. Raftery. Strictly proper scoring rules, prediction, and estimation. \href{https://doi.org/10.1198/016214506000001437}{\emph{Journal of the American Statistical Association}}, 102:359--378, 2007.
-\bibitem{isteps} \href{https://github.com/garrettscarpa/iSteps/tree/3bf3e38637dd38875b5c94b2b5526053b5cd6f17}{iSteps electrophysiology archive}, revision \texttt{3bf3e38}.
-\bibitem{reva} M. Reva, C. R\"ossert, et al. A universal workflow for creation, validation, and generalization of detailed neuronal models. \href{https://doi.org/10.1016/j.patter.2023.100855}{\emph{Patterns}}, 4:100855, 2023. \href{https://github.com/BlueBrain/SSCxEModelExamples/tree/f19bf232a4ae6bd1c7499b2d60cfea932cf8c5c5/feature_extraction/input-traces}{Data archive}.
-\end{thebibliography}
-
-\clearpage
 \appendix
 \counterwithin{table}{section}
 \counterwithin{figure}{section}
@@ -335,6 +47,13 @@ The project repository contains the \repo{trace2spike/spectral_fit.py}{training}
 \renewcommand{\thefigure}{\thesection\arabic{figure}}
 \renewcommand{\theHtable}{appendix.\thesection.\arabic{table}}
 \renewcommand{\theHfigure}{appendix.\thesection.\arabic{figure}}
+{\small\noindent
+\entry{A}{Training}\hfill
+\entry{B}{Benchmarks}\hfill
+\entry{C}{Prediction}\hfill
+\entry{D}{Recordings}\hfill
+\entry{E}{Sequential measurements}\par}
+\noindent\rule[4pt]{\linewidth}{0.32pt}\par
 \section{Simulation and training}
 \label{app:A}
 \subsection{Intrinsic parameters and noisy voltage recordings}
@@ -471,7 +190,7 @@ Shuffling each parameter independently across the 64 draws within a cell preserv
 
 \subsection{Paired training runs}
 \label{app:C.2}
-We used seeds 71, 83, 97, 107 and 127. Seed 71 gave the student in Table~\ref{tab:query}. For each seed we saved the generator's weights and normalization buffers before distillation. Both runs from scratch started from that state. We matched the data, batch order, noise and validation rule within each pair and evaluated the three generators with the same noise.
+We used seeds 71, 83, 97, 107 and 127. Seed 71 gave the student in \repo{paper/report.pdf}{Table~2 of the main report}. For each seed we saved the generator's weights and normalization buffers before distillation. Both runs from scratch started from that state. We matched the data, batch order, noise and validation rule within each pair and evaluated the three generators with the same noise.
 
 \begin{exhibit}
 \small
@@ -496,7 +215,7 @@ Distillation gave a lower Brier score than the standard run from scratch for two
 \subsection{Prediction error and time at a fixed number of draws}
 \label{app:C.3}
 
-For each cell we divided 128 samples from each fitted model into disjoint blocks of $K$ draws. We scored the predicted probability from each block, then averaged the losses within the cell. This keeps the sample budget at $K$ per prediction. At $K=64$, the student's first block reproduces Table~\ref{tab:query}. The second brings the average to 0.06814. For the residual ensemble, sampling a new array of 128 indices also changed the first block.
+For each cell we divided 128 samples from each fitted model into disjoint blocks of $K$ draws. We scored the predicted probability from each block, then averaged the losses within the cell. This keeps the sample budget at $K$ per prediction. At $K=64$, the first block gives the student's score of 0.0678 in \repo{paper/report.pdf}{Table~2 of the main report}. Both blocks together give 0.06814. For the residual ensemble, sampling a new array of 128 indices also changed the first block.
 
 \begin{exhibit}
 \small
@@ -599,7 +318,7 @@ The student improved on the point estimate for 22 stimuli, tied for 17 and score
 \subsection{Current normalization and interpolation}
 \label{app:D.1}
 
-We used ten iSteps cells from three recording dates~\cite{isteps}. We mapped the $+100$, $-100$ and $+300$\,pA steps to the encoder's $+360$, $-360$ and $+1{,}080$\,pA slots. Multiplying the effective area by $100/360$ preserved the corresponding current densities. For each of 18 held-out currents we interpolated between neighboring observed responses, extending the nearest response beyond the observed range.
+We used ten cells from the \href{https://github.com/garrettscarpa/iSteps/tree/3bf3e38637dd38875b5c94b2b5526053b5cd6f17}{iSteps archive} across three recording dates. We mapped the $+100$, $-100$ and $+300$\,pA steps to the encoder's $+360$, $-360$ and $+1{,}080$\,pA slots. Multiplying the effective area by $100/360$ preserved the corresponding current densities. For each of 18 held-out currents we interpolated between neighboring observed responses, extending the nearest response beyond the observed range.
 
 We counted spikes over 480\,ms and scored mean voltages in 20\,ms windows. Each cell had equal weight.
 
@@ -622,7 +341,7 @@ At $+200$\,pA the event scores were 0.1000 for interpolation and 0.1120 for the 
 
 \subsection{Pulse duration and event frequency}
 \label{app:D.2}
-All 44 cells in the second archive~\cite{reva} had long steps close to $(+b,-b,+3b)$, with current ratios within 1\% of their targets. We scaled area by $b/(360\,\mathrm{pA})$ and applied the archive's 14\,mV junction correction. We used 480\,ms of each step and 50\,ms of baseline, repeating pre-stimulus samples when only 20\,ms were available.
+All 44 cells in the \href{https://github.com/BlueBrain/SSCxEModelExamples/tree/f19bf232a4ae6bd1c7499b2d60cfea932cf8c5c5/feature_extraction/input-traces}{archive} of \href{https://doi.org/10.1016/j.patter.2023.100855}{Reva et al. (2023)} had long steps close to $(+b,-b,+3b)$, with current ratios within 1\% of their targets. We scaled area by $b/(360\,\mathrm{pA})$ and applied the archive's 14\,mV junction correction. We used 480\,ms of each step and 50\,ms of baseline, repeating pre-stimulus samples when only 20\,ms were available.
 
 Each cell had 18--30 positive 50\,ms pulses. At 3.5\,ms, 35 cells had positive pulses, eight had negative pulses and one lacked this protocol. We counted events through 4\,ms after offset. For 50\,ms pulses, always predicting a spike gave a cell-weighted Brier score of 0.0565. The student scored 0.0477 with intact samples and 0.0478 after shuffling individual parameters.
 
@@ -728,5 +447,5 @@ bash scripts/reproduce\_closed\_loop.sh replay
 Replanning used training seed 71 and simulation seed 5119378. Figure~\ref{fig:latency} uses the recorded \repo{experiments/closed-loop/latency-samples.npz}{decision times} and socket timings from \repo{experiments/active-inference/latency.npz}{run 1} and \repo{experiments/active-inference/latency-repeat.npz}{run 2}. Local timings depend on processor speed and system load.
 
 \subsection*{Recorded data}
-The iSteps and short-pulse archives are pinned to revisions \texttt{3bf3e38} and \texttt{f19bf232}~\cite{isteps,reva}. The \repo{experiments/claim-check/README.md}{current-transfer notes} describe the matched simulation. The \repo{experiments/cross-waveform/design.json}{sweep manifest} identifies the long steps and each held-out pulse. To recover the reported averages, first average over a cell's pulses, then give each cell equal weight.
+We used \href{https://github.com/garrettscarpa/iSteps/tree/3bf3e38637dd38875b5c94b2b5526053b5cd6f17}{iSteps revision \texttt{3bf3e38}} and \href{https://github.com/BlueBrain/SSCxEModelExamples/tree/f19bf232a4ae6bd1c7499b2d60cfea932cf8c5c5/feature_extraction/input-traces}{short-pulse revision \texttt{f19bf232}}. The \repo{experiments/claim-check/README.md}{current-transfer notes} describe the matched simulation. The \repo{experiments/cross-waveform/design.json}{sweep manifest} identifies the long steps and each held-out pulse. To recover the reported averages, first average over a cell's pulses, then give each cell equal weight.
 \end{document}

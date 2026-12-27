@@ -1,6 +1,18 @@
-# Reports and figures
+# Report, appendix and figures
 
-The [eight-page report](report.pdf) and [extended report](extended-report.pdf) share the main findings. The extended version adds the simulator and training settings, posterior checks, simulation controls, recording protocols and sequential measurements. Both [short](report.tex) and [extended](extended-report.tex) sources compile offline with XeLaTeX and Latin Modern fonts.
+The [main report](report.pdf) presents the methods and findings in eight pages. The [standalone appendix](extended-report.pdf) opens with the simulation protocol. Its first page links to all five sections.
+
+| Section | Topic | Appendix pages |
+| --- | --- | --- |
+| A | Simulation and training | 1 |
+| B | Posterior benchmarks | 2 |
+| C | Prediction controls, sample budgets and stimulus grid | 3–5 |
+| D | Recorded neurons and first-spike timing | 6 |
+| E | Sequential measurements and reproduction commands | 7–8 |
+
+The [report source](report.tex) and [appendix source](extended-report.tex) compile independently with XeLaTeX and Latin Modern fonts. The appendix keeps its original filename so links in earlier copies of the report still work.
+
+## Figure sources
 
 | Figure | Input |
 | --- | --- |

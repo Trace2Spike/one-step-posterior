@@ -1,10 +1,10 @@
 # Experiment index
 
-The [report](../paper/report.pdf) follows one prediction problem from simulated cells to recordings. The [extended report](../paper/extended-report.pdf) includes protocols, controls and linked tables. Each directory below pairs a short guide with the data behind its results.
+The [report](../paper/report.pdf) follows one prediction problem from simulated cells to recordings. The [appendix](../paper/extended-report.pdf) covers protocols, controls and reproduction commands. Letters A–E in the table refer to its sections. Each directory below pairs a short guide with the data behind its results.
 
-## Results in the reports
+## Results in the report and appendix
 
-| Question | Report | Evidence |
+| Question | Report and appendix | Evidence |
 | --- | --- | --- |
 | Can one sample bank predict three different pulses? | Fig. 1, Table 2, C.1 | [Predictions and calibration](response-transfer/README.md) |
 | When do ensemble predictions help? | Fig. 2, C.4 | [40 stimuli](sampling-supplement/grid.csv) and [regional scores](sampling-supplement/regions.csv) |

@@ -1,0 +1,5 @@
+# Held-out current levels
+
+Use the [Open Source Brain extraction of Allen recordings](https://github.com/OpenSourceBrain/AllenInstituteNeuroML/tree/bd54a29bc6e8a6af4ffe109854df78f606ffc282/CellTypesDatabase/data/bulk_analysis) and the [source manifest](source-blobs.json). Aggregate repeated long-square responses at one current by median spike count. Include cells with at least six distinct positive levels. Exclude ten previously used cells. Keep specimen 313862167 in development. For the remaining specimen IDs, take the first eight hexadecimal digits of the SHA-256 digest modulo three. Remainder zero defines development.
+
+For n sorted currents, reveal indices 0, floor((n−1)/2) and floor(3(n−1)/4). Give every method the current design, reserving the remaining responses for scoring. Separate interpolation from extrapolation above the last observation. Average absolute count error within cells and then over cells. The [budget comparison](budget.json) varies the search budget. The [waveform audit](waveform-audit.json) compares the underlying recordings with the count summaries.

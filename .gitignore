@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.egg-info/
+runs/
+sbi-logs/
+
+# Local builds and downloaded data
+.pytest_cache/
+*.py[cod]
+*.aux
+*.log
+*.out
+*.xdv
+*.synctex.gz
+.DS_Store
+experiments/report-figures/
+experiments/sampling-supplement/*.png
+experiments/*/*.png
+experiments/claim-check/exploratory-blend.json
+experiments/cross-waveform/calibrated-predictions.npz
+experiments/cross-waveform/calibration.json
+!experiments/active-inference/accuracy-time.png
+!experiments/active-inference/properties.png

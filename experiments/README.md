@@ -1,0 +1,30 @@
+# Experiment index
+
+The [report](../paper/report.pdf) follows one prediction problem from simulated cells to recordings. The [extended report](../paper/extended-report.pdf) includes protocols, controls and linked tables. Each directory below pairs a short guide with the data behind its results.
+
+## Results in the reports
+
+| Question | Report | Evidence |
+| --- | --- | --- |
+| Can one sample bank predict three different pulses? | Fig. 1, Table 2, C.1 | [Predictions and calibration](response-transfer/README.md) |
+| When do ensemble predictions help? | Fig. 2, C.4 | [40 stimuli](sampling-supplement/grid.csv) and [regional scores](sampling-supplement/regions.csv) |
+| How well does the student approximate the posterior? | Table 3, B | [Two conductances and an analytic posterior](extended/README.md) |
+| Does teacher initialization improve predictions? | Fig. 3, C.2 | [Five paired seeds](claim-check/README.md) |
+| How many samples justify their cost? | Fig. 4, C.3 | [Budget scan](sampling-supplement/README.md) |
+| How quickly can we select a current? | Table 4, E.1 | [Timing and three-pulse planning](closed-loop/README.md) |
+| How many pulses does synchrony classification need? | Table 4, E.2–E.3 | [Stopping rules and command replay](active-inference/README.md) |
+| Can we predict an unseen current in a recorded neuron? | §4.5, D.1 | [iSteps and matched simulations](claim-check/README.md) |
+| Do the simulated cells fire at the right time? | Table 5, Fig. 5, D.2–D.3 | [Held-out pulse durations](cross-waveform/README.md) |
+
+## Related studies
+
+These studies use different observations or parameter spaces. Each has its own evaluation split and reference methods.
+
+- [Seven parameters from one voltage trace](joint-input/README.md) separates conductance estimation from input-rate recovery.
+- [Two-pulse waveform design](waveform-design/README.md) compares a fixed second waveform with a choice based on the first response.
+- [Spike count curves](cross-current/README.md) and [human cortical recordings](cross-current/human/README.md) test interpolation and extrapolation from three measured counts.
+- [Nine-parameter benchmark](frontier/README.md) records independent parameter checks, held-out count predictions and comparisons across stimulus designs.
+
+## Reproduction
+
+Run `python scripts/verify_results.py` from the repository root to check the recorded summaries and file hashes. The [project guide](../README.md) lists dependencies for the test suite and model runs. Run experimental commands in a separate checkout if you want to keep the original timing files intact. Some commands regenerate result files in place. Replaying the external recording studies requires network access to the cited archives.

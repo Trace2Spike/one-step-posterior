@@ -53,7 +53,7 @@ For voltage-based predictions, start with the [encoder and student](trace2spike/
 
 ## Build the reports
 
-The main report and appendix compile independently. All seven figures are included in [paper/figures](paper/figures/). Run XeLaTeX twice per document to resolve references. See the [report guide](paper/README.md) for figure sources and regeneration commands.
+The main report and appendix compile independently. All eight figures are included in [paper/figures](paper/figures/). Run XeLaTeX twice per document to resolve references. See the [report guide](paper/README.md) for figure sources and regeneration commands.
 
 ```bash
 cd paper

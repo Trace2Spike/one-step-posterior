@@ -1,4 +1,4 @@
-"""Rebuild Figures C1 and E1 from the archived cell scores and timing samples."""
+"""Rebuild Figures B1, C1 and E1 from the archived simulations, scores and timings."""
 
 import csv
 from pathlib import Path
@@ -27,6 +27,47 @@ STYLE = {
 def save(fig, name):
     fig.savefig(OUT / f"{name}.pdf", metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
+
+
+def five_spikes():
+    """Compare the five-spike reference set with the NPSE-32 posterior for A."""
+    with np.load(DOCS / "extended" / "five-spikes.npz") as data:
+        time, traces = data["time_ms"], data["voltage_mV"]
+        pairs = data["conductances"]
+        counts, posterior = data["five_spike_pairs"], data["posterior_A"]
+    fig = plt.figure(figsize=(6.47, 1.88))
+    wave = fig.add_axes([.075, .288, .337, .58])
+    joint = fig.add_axes([.497, .288, .238, .58])
+    zoom = fig.add_axes([.785, .288, .208, .58])
+    wave.set_title("a    Voltage traces", loc="left", pad=4, fontsize=9.6)
+    joint.set_title("b    Conductance pairs", loc="left", pad=4, fontsize=9.6)
+    zoom.set_title("c    Detail near A", loc="left", pad=4, fontsize=9.6)
+    for name, voltage, pair, color in zip("AB", traces, pairs, (BLUE, RUST)):
+        wave.plot(time, voltage, color=color, lw=.85,
+                  label=f"{name}  ({pair[0]:.1f}, {pair[1]:.1f})")
+    wave.set(xlim=(0, 120), ylim=(-90, 58), xticks=np.arange(0, 121, 20),
+             yticks=[-80, -40, 0, 40], xlabel="Time (ms)", ylabel="Voltage (mV)")
+    joint.set(xlim=(.5, 80), ylim=(0, 15), xticks=[20, 40, 60, 80], yticks=[0, 5, 10, 15],
+              xlabel="Sodium (mS/cm²)", ylabel="Potassium (mS/cm²)")
+    zoom.set(xlim=(18, 32), ylim=(2.5, 6.5), xticks=[18, 22, 26, 30], yticks=[3, 4, 5, 6],
+             xlabel="Sodium (mS/cm²)")
+    for ax, size in [(joint, 1.9), (zoom, 6.0)]:
+        ax.scatter(*counts.T, s=size, color="#a3aeb5", lw=0, alpha=.58, label="Five spikes")
+        ax.scatter(*posterior.T, s=1.15 * size, color=BLUE, lw=0, alpha=.58, label="Posterior for A")
+        for name, pair in zip("AB", pairs):
+            ax.plot(*pair, marker="x", mew=2.2, ms=5, color="white", ls="none")
+            ax.plot(*pair, marker="x", mew=1, ms=5, color="black", ls="none")
+            shift = (14, 5) if name == "A" else (4, 4)
+            ax.annotate(name, pair, xytext=shift, textcoords="offset points",
+                        weight="bold", size=8.6,
+                        bbox={"facecolor": "white", "edgecolor": "none", "pad": .3})
+    joint.add_patch(plt.Rectangle((18, 2.5), 14, 4, fill=False, lw=.7, color=BLUE))
+    for ax, center, scale in [(wave, .244, 1), (zoom, .745, 2.1)]:
+        ax.legend(loc="lower center", bbox_to_anchor=(center, .008),
+                  bbox_transform=fig.transFigure, ncol=2, columnspacing=1.4,
+                  markerscale=scale, handletextpad=.45, handlelength=1.4,
+                  borderaxespad=0, borderpad=0)
+    save(fig, "five-spikes")
 
 
 def stimulus_grid():
@@ -110,5 +151,6 @@ def timing():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True, parents=True)
     with plt.rc_context(STYLE):
+        five_spikes()
         stimulus_grid()
         timing()

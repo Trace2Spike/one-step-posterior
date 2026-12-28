@@ -1,4 +1,4 @@
-% Standalone appendix. Compile twice with XeLaTeX using the two figures for C1 and E1.
+% Standalone appendix. Compile twice with XeLaTeX using the figures for B1, C1 and E1.
 % Retain the original PDF filename so links in circulated copies of the report resolve.
 \documentclass[11pt,a4paper]{article}
 \usepackage[left=22.7mm,right=22.7mm,top=24.5mm,bottom=22mm,headheight=14pt,headsep=17pt,footskip=10mm]{geometry}
@@ -93,18 +93,26 @@ We encoded eight masks per cell. The teacher used three hidden layers of width 6
 For energy-score refinement in normal coordinates, we used all training views, Adam at $5\times10^{-4}$ and batches of 256. We allowed 80 epochs with patience 15, or 112 with patience 47 for the longer run from scratch. The MDN and rational-quadratic spline flow used the same frozen context. We sampled each validation residual as one five-dimensional vector to preserve its dependencies.
 
 \clearpage
+\begingroup
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.02}
+\captionsetup{skip=4pt}
 \section{Distributional checks on two benchmark problems}
 \label{app:B}
 \subsection{Two conductances inferred from voltage summaries}
 \label{app:B.1}
 
-We inferred sodium and potassium conductances from seven voltage summaries. Each of three seeds used an independent bank of 8,192 training and validation records. To check the inferred joint distribution, we trained a classifier to distinguish simulator pairs $(x,\theta)$ from pairs $(x,\tilde\theta)$ with $\tilde\theta$ drawn from the learned posterior. We evaluated it on independent pairs, pooling 9,216 test records across seeds. A classifier two-sample test (C2ST) accuracy of 50\% corresponds to chance.
+\begin{exhibit}
+\includegraphics[width=\linewidth]{figures/five-spikes.pdf}
+\captionof{figure}{Both conductance pairs (Na, K in mS/cm$^2$) yield five spikes under the same current. Of 16,384 simulations, 12,940 produced five spikes. Gray points show every eighth match. Blue points show \repo{experiments/extended/five-spikes.npz}{256 draws} from the 32-step teacher given seven voltage summaries of A. Panel c enlarges the box in b.}
+\label{fig:five-spikes}
+\end{exhibit}
 
-We scored 256 draws for each of 576 test observations after scaling conductances by their prior ranges. We timed 256 draws from cached summaries on one CPU thread.
+Trace B dips lower between spikes (Figure~\ref{fig:five-spikes}). Many conductance pairs match the spike count, but the posterior given A's voltage summaries clusters near A. Each seed used 8,192 training and validation simulations. On 9,216 held-out records, a classifier two-sample test (C2ST) distinguished true from sampled pairs given the summaries. Chance accuracy is 50\%.
 
 \begin{exhibit}
 \small
-\captionof{table}{Nine of \repo{experiments/extended/hh.csv}{19 configurations}. Coverage uses central 90\% intervals. ABC denotes approximate Bayesian computation. Network sizes and training budgets vary.}
+\captionof{table}{\repo{experiments/extended/hh.csv}{Nine of 19 fits}. Central 90\% intervals. ABC denotes approximate Bayesian computation.}
 \label{tab:bench}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
@@ -123,20 +131,15 @@ Energy score, distilled start & 52.6\% & 0.0104 & 96.4\% / 93.8\% & 0.26\\
 \end{tabular*}
 \end{exhibit}
 
-Refinement lowered the energy score by 0.0150 relative to the endpoint student (paired 95\% interval $[0.0129,0.0172]$) and by 0.0078 relative to training from scratch ($[0.0070,0.0087]$). We resampled test records within each training seed. The classifier had difficulty detecting the refined student's samples, yet its marginal intervals covered more than the nominal 90\% of both conductances.
+We scored 256 draws per case (576 cases), scaling conductances by their prior ranges. We timed sampling from cached summaries on one CPU thread. Refinement lowered the energy score by 0.0150 versus the endpoint student (95\% interval $[0.0129,0.0172]$) and 0.0078 versus training from scratch ($[0.0070,0.0087]$). We resampled paired records within each of three seeds.
 
 \subsection{Mass between two posterior modes}
 \label{app:B.2}
-The second benchmark has a known posterior. We drew $z\sim\mathcal N(0,I)$, a random sign $s$ with equal probabilities, and noise $\eta\sim\mathcal N(0,0.3^2I)$. For $x=(s z_1,z_2)+\eta$, conditioning on the sign gives two equally weighted Gaussian components,
-\[
- p(z\mid x)=\tfrac12\sum_{s\in\{-1,+1\}}
- \mathcal N\!\left(z\,;\,\frac{(s x_1,x_2)}{1+0.3^2},\frac{0.3^2}{1+0.3^2}I\right).
-\]
-As $|x_1|$ grows, the means separate. We measured the absolute error in the probability assigned to the band $|z_1|<0.35$ between them.
+For $z\sim\mathcal N(0,I)$, a uniform sign $s\in\{-1,1\}$ and independent noise $\eta\sim\mathcal N(0,0.3^2 I)$, we observed $x=(s z_1,z_2)+\eta$. The posterior mixes two equally weighted Gaussians with means $(\pm x_1,x_2)/1.09$ and common covariance $(0.09/1.09)I$. As $|x_1|$ grows, the modes separate.
 
 \begin{exhibit}
 \small
-\captionof{table}{\repo{experiments/extended/analytic.csv}{Bimodal benchmark}. Distance averages over 1,152 observations. The band error uses observations with $|x_1|>1.25$.}
+\captionof{table}{\repo{experiments/extended/analytic.csv}{Bimodal benchmark}. Distance uses 1,152 cases. Band error uses $|z_1|<0.35$ for $|x_1|>1.25$.}
 \label{tab:modes}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
@@ -150,8 +153,8 @@ Refined student & 0.0730 & 0.0174\\
 \end{tabular*}
 \end{exhibit}
 
-Two independent exact samples gave a distance of 0.0589. The refined student improved on the teacher in overall distance but nearly doubled the error between modes.
-
+Two independent exact samples gave a distance of 0.0589. The refined student reduced the overall distance relative to the teacher but nearly doubled the error in mass between modes.
+\par\endgroup
 \clearpage
 \section{Prediction controls and computational cost}
 \label{app:C}
@@ -427,7 +430,7 @@ Command receipt & \repo{experiments/active-inference/latency.json}{First run} \e
 
 }
 \subsection*{Archived results}
-Start in the repository root with the CPU environment in the \repo{README.md}{installation instructions}. We used Python 3.12, PyTorch 2.9.1 and \texttt{sbi} 0.26.1. The first command below limits numerical libraries to a single thread. The next two rebuild the budget and grid summaries and redraw Figures~\ref{fig:grid-methods} and~\ref{fig:latency} from the archived data.
+Start in the repository root with the CPU environment in the \repo{README.md}{installation instructions}. We used Python 3.12, PyTorch 2.9.1 and \texttt{sbi} 0.26.1. The first command below limits numerical libraries to a single thread. The next two rebuild the budget and grid summaries and redraw Figures~\ref{fig:five-spikes}, \ref{fig:grid-methods} and~\ref{fig:latency} from the archived data.
 
 \begin{quote}\small\ttfamily
 export OPENBLAS\_NUM\_THREADS=1 OMP\_NUM\_THREADS=1 MKL\_NUM\_THREADS=1\\

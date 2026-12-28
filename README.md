@@ -2,7 +2,7 @@
 
 **One-Step Diffusion Posterior Sampling for Cross-Stimulus Neuronal Prediction**
 
-[Report · 8 pages](paper/report.pdf) · [Appendix · 8 pages](paper/extended-report.pdf) · [Experiment index](experiments/README.md) · [Model weights](artifacts/) · [Code](trace2spike/)
+[Report · 8 pages](paper/report.pdf) · [Appendix · 9 pages](paper/extended-report.pdf) · [Experiment index](experiments/README.md) · [Model weights](artifacts/) · [Code](trace2spike/)
 
 We use three voltage traces from a neuron to predict how likely it is to fire under a new current pulse. A one-step student distilled from a diffusion model draws samples from the posterior over the cell’s biophysical parameters. We simulate each new pulse with the same samples. The fraction of simulations that produce a spike gives its predicted probability.
 
@@ -53,7 +53,7 @@ For voltage-based predictions, start with the [encoder and student](trace2spike/
 
 ## Build the reports
 
-The main report and appendix compile independently. All eight figures are included in [paper/figures](paper/figures/). Run XeLaTeX twice per document to resolve references. See the [report guide](paper/README.md) for figure sources and regeneration commands.
+The main report and appendix compile independently. All nine figures are included in [paper/figures](paper/figures/). Run XeLaTeX twice per document to resolve references. See the [report guide](paper/README.md) for figure sources and regeneration commands.
 
 ```bash
 cd paper

@@ -1,6 +1,7 @@
-"""Rebuild Figures B1, C1 and E1 from the archived simulations, scores and timings."""
+"""Rebuild Figures B1, C1, E1 and E2 from the archived simulations, scores and timings."""
 
 import csv
+import json
 from pathlib import Path
 
 import matplotlib
@@ -148,9 +149,48 @@ def timing():
     save(fig, "decision-time")
 
 
+def accuracy_by_deadline():
+    """Reproduce the nine deadlines in the sequential synchrony experiment."""
+    summary = json.loads((DOCS / "active-inference" / "summary.json").read_text())
+    series = [
+        ("fixed/diffusion", "Student, fixed", BLUE, "o", 3.5, BLUE, "-"),
+        ("fixed/direct", "Direct classifier, fixed", RUST, "s", 3, "white", (0, (4, 2))),
+        ("random/diffusion", "Student, random", "#237a72", "^", 3, "#237a72", (0, (1, 1.6))),
+        ("fixed/additive", "Summed evidence, fixed", "#555f6b", "D", 4.5, "none", "-."),
+        ("fixed/gaussian", "Gaussian, fixed", "#92959b", "v", 3, "#92959b", (0, (1.5, 2))),
+    ]
+    seconds = np.arange(1, 10) * .55
+    fig = plt.figure(figsize=(6.47, 2.48))
+    ax = fig.add_axes([.078, .195, .547, .76])
+    ax.set(xlim=(.4, 5.1), ylim=(64, 98), yticks=range(65, 100, 5),
+           xlabel="Time from acquisition onset (s)", ylabel="Classification accuracy (%)")
+    ax.set_xticks(seconds[::2], [f"{x:.2f}" for x in seconds[::2]])
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", lw=.4, color="#d6dce0")
+    ax.axhline(90, color="#888888", ls=(0, (4, 3)), lw=.6)
+    ax.axvline(seconds[2], color="#555555", lw=.7, ls=":")
+    key = fig.add_axes([.66, .228, .332, .68], xlim=(0, 1), ylim=(0, 1))
+    key.axis("off")
+    key.text(0, .93, "Readout and order", weight="bold", va="center")
+    key.text(1, .93, "1.65 s", weight="bold", ha="right", va="center")
+    key.axhline(.85, color="#777777", lw=.55)
+    for i, (name, label, color, marker, size, fill, style) in enumerate(series):
+        scores = 100 * np.asarray(summary["methods"]["9/" + name]["budgets"])
+        y = .74 - .16 * i
+        opts = dict(color=color, ls=style, marker=marker, ms=size,
+                    lw=1.12, mew=.72, mfc=fill)
+        ax.plot(seconds, scores, **opts)
+        key.plot([0, .065, .13], [y] * 3, markevery=[1], **opts)
+        key.text(.16, y, label, va="center", size=8.5)
+        key.text(1, y, f"{scores[2]:.1f}%", ha="right", va="center", size=8.5)
+    key.axhline(.008, color="#777777", lw=.55)
+    save(fig, "accuracy-by-deadline")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True, parents=True)
     with plt.rc_context(STYLE):
         five_spikes()
         stimulus_grid()
         timing()
+        accuracy_by_deadline()

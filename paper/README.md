@@ -8,7 +8,7 @@ The [main report](report.pdf) presents the methods and findings in eight pages. 
 | B | Five-spike example and posterior benchmarks | 2 |
 | C | Prediction controls, sample budgets and stimulus grid | 3–5 |
 | D | Recorded neurons and first-spike timing | 6 |
-| E | Sequential measurements and reproduction commands | 7–8 |
+| E | Sequential measurements and reproduction commands | 7–9 |
 
 The [report source](report.tex) and [appendix source](extended-report.tex) compile independently with XeLaTeX and Latin Modern fonts. The appendix keeps its original filename so links in earlier copies of the report still work.
 
@@ -24,8 +24,9 @@ The [report source](report.tex) and [appendix source](extended-report.tex) compi
 | B1 · Two traces with five spikes | [Voltage traces, conductance pairs and posterior draws](../experiments/extended/five-spikes.npz) and [sampling details](../experiments/extended/README.md#two-traces-with-five-spikes) |
 | C1 · Six methods | [Full stimulus grid](../experiments/sampling-supplement/grid.csv) |
 | E1 · Two timing protocols | [Cached voltage](../experiments/closed-loop/latency-samples.npz), [run 1](../experiments/active-inference/latency.npz) and [run 2](../experiments/active-inference/latency-repeat.npz) |
+| E2 · Accuracy at fixed deadlines | [Pooled accuracy](../experiments/active-inference/summary.json) and [per-cohort results](../experiments/active-inference/operating-points.csv) for nine deadlines |
 
-Run these from the repository root. The first script regenerates Figures B1, C1 and E1 in this directory. The second creates standalone versions of the comparison plots under `experiments/report-figures/` with the source values and aggregation rules.
+Run these from the repository root. The first script regenerates Figures B1, C1, E1 and E2 in this directory. The second creates standalone versions of the comparison plots under `experiments/report-figures/` with the source values and aggregation rules.
 
 ```bash
 python scripts/plot_report_appendix.py

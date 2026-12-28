@@ -11,8 +11,8 @@ The [report](../paper/report.pdf) follows one prediction problem from simulated 
 | How well does the student approximate the posterior? | Table 3, B | [Two conductances and an analytic posterior](extended/README.md) |
 | Does teacher initialization improve predictions? | Fig. 3, C.2 | [Five paired seeds](claim-check/README.md) |
 | How many samples justify their cost? | Fig. 4, C.3 | [Budget scan](sampling-supplement/README.md) |
-| How quickly can we select a current? | Table 4, E.1 | [Timing and three-pulse planning](closed-loop/README.md) |
-| How many pulses does synchrony classification need? | Table 4, E.2–E.3 | [Stopping rules and command replay](active-inference/README.md) |
+| How quickly can we select a current? | Table 4, E.1 | [Current selection](closed-loop/README.md) and [command replay](active-inference/protocol.md) |
+| How does synchrony accuracy vary with the measurement budget? | Table 4, E.2–E.3 | [Stopping rules and fixed deadlines](active-inference/README.md) |
 | Can we predict an unseen current in a recorded neuron? | §4.5, D.1 | [iSteps and matched simulations](claim-check/README.md) |
 | Do the simulated cells fire at the right time? | Table 5, Fig. 5, D.2–D.3 | [Held-out pulse durations](cross-waveform/README.md) |
 

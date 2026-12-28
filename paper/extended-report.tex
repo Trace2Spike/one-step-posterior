@@ -1,4 +1,4 @@
-% Standalone appendix. Compile twice with XeLaTeX using the figures for B1, C1 and E1.
+% Standalone appendix. Compile twice with XeLaTeX using the figures for B1, C1, E1 and E2.
 % Retain the original PDF filename so links in circulated copies of the report resolve.
 \documentclass[11pt,a4paper]{article}
 \usepackage[left=22.7mm,right=22.7mm,top=24.5mm,bottom=22mm,headheight=14pt,headsep=17pt,footskip=10mm]{geometry}
@@ -359,43 +359,74 @@ After observing the early spikes, we selected a current multiplier from nine val
 \clearpage
 \section{Sequential measurements and reproducibility}
 \label{app:E}
-\subsection{Choosing the next current}
+\subsection{Current selection and command latency}
 \label{app:E.1}
 
-We split 6,144 spike count curves by cell for training and validation. Each count updated a nine-parameter posterior. A shared network predicted counts for 128 draws, and the controller chose the current with the lowest expected error after one more pulse.
+\subsection*{Decision time from a cached trace}
+We split 6,144 simulated spike count curves by cell for training and validation. Each observed current and spike count updated a nine-parameter posterior. A shared network predicted counts at candidate currents for 128 posterior draws. The controller chose the current with the lowest expected error after one more pulse.
 
-We timed spike detection through current selection on cached 1.5\,s traces (64 cells, two histories and three seeds). Median times were 0.783\,ms for the student and 8.096\,ms for the flow. The 95th percentiles were 1.033 and 9.922\,ms (Figure~\ref{fig:latency}a).
+We started the timer at spike detection on a cached 1.5\,s voltage trace and stopped it when the controller selected a current. We interleaved the methods on one CPU thread. Two decisions per cell across 64 cells and three training seeds gave 384 decisions per method.
 
-In 1,024 new cells we held out alternate currents, keeping both endpoints available. After a common first pulse we evaluated every remaining pair and chose the second pulse. We then used its response to reselect the third. At the held-out currents, linear interpolation with constant endpoints gave a mean absolute error of 3.16 spikes versus 3.13 for a fixed schedule optimized on training curves (paired difference $+0.03$, 95\% interval $[-0.25,+0.31]$).
+The one-step student took 0.783\,ms at the median and 1.033\,ms at the 95th percentile. The spline flow took 8.096 and 9.922\,ms, respectively (Figure~\ref{fig:latency}a).
 
+\subsection*{Spike count prediction after three pulses}
+In 1,024 new cells we held out alternate currents for evaluation and kept both endpoints available. We optimized a fixed three-pulse schedule on the training curves. The fixed schedule and the online controller used the same first current.
+
+After the first response, the controller chose the pair of remaining currents with the lowest expected final error. It delivered the current with lower expected two-pulse error first. The controller then updated the posterior with the second count and used it to choose the final current.
+
+To predict held-out counts, we interpolated linearly between measured currents and used the nearest endpoint count outside that range. Mean absolute error was 3.16 spikes with replanning and 3.13 with the fixed schedule (paired difference $+0.03$, 95\% interval $[-0.25,+0.31]$).
+
+\subsection*{Time from stimulus onset to command receipt}
+We replayed four recorded traces through a second controller. It read the 50\,ms baseline and first 0.5\,ms of the response, drew 128 parameter sets and sent the two current levels of the next waveform to a local socket.
+
+Including the 0.5\,ms observation, median times from onset to receipt were 0.939 and 0.950\,ms in two runs of 1,000 replays each. The 95th percentiles were 1.144 and 1.146\,ms (Figure~\ref{fig:latency}b).
+
+\begin{exhibit}
+\includegraphics[width=\linewidth]{figures/decision-time.pdf}
+\captionof{figure}{By 1\,ms (dotted lines), the student had selected a current in 94.3\% of decisions from cached traces (a). In replay, 80.1\% and 71.2\% of commands had reached the local receiver by 1\,ms after onset (b).}
+\label{fig:latency}
+\end{exhibit}
+
+\clearpage
 \subsection{Stopping once the input class is clear}
 \label{app:E.2}
-We kept the current order fixed in the five-parameter model. After each pulse we counted the draws $n_{\rm sync}$ with $m=1$ among 128 samples and set $p=(n_{\rm sync}+0.5)/129$. We stopped when $\max(p,1-p)$ reached the threshold or after five pulses. On 1,536 calibration cells we minimized mean pulse count subject to an exact one-sided 95\% lower confidence bound of at least 90\% on accuracy.
+In the five-parameter model we used voltage traces to classify the background input as synchronous or independent. Every cell received the same first pulse. We either followed a fixed order optimized on development cells or selected each subsequent waveform from the responses observed so far. Both policies chose from eight remaining waveforms without replacement.
+
+After each pulse the student estimated the probability of synchrony as $p=(n_{\rm sync}+0.5)/129$, where $n_{\rm sync}$ counts draws with $m=1$ among 128 posterior samples. The direct classifier estimated $p$ from the same voltage features. We stopped when $\max(p,1-p)$ reached a threshold or after five pulses.
+
+For each combination of readout and order we \repo{artifacts/active-inference/spectral-workpoints.json}{calibrated the threshold} on 1,536 cells to minimize mean pulse count subject to an exact one-sided 95\% lower confidence bound of at least 90\% on accuracy. All four rules met this criterion in each of two test cohorts of 2,048 cells.
 
 \begin{exhibit}
 \small
-\captionof{table}{Synchrony classification in 4,096 test cells. The student saved 21.9\% of pulses relative to its three-pulse schedule. Each adaptive rule used its own \repo{artifacts/active-inference/spectral-workpoints.json}{calibrated threshold}.}
+\captionof{table}{Synchrony classification in 4,096 simulated cells. The first row uses three pulses for every cell. The other rows stop at the indicated confidence threshold or at the fifth pulse.}
 \label{tab:stop}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrr@{}}
 \toprule
-Readout & Stopping rule & Threshold & Mean pulses & Accuracy\\
+Readout & Pulse order & Stopping rule & Threshold & Mean pulses & Accuracy\\
 \midrule
-One-step student & Three pulses & --- & 3.000 & 91.6\%\\
-One-step student & Adaptive & 0.82 & 2.344 & 91.9\%\\
-Direct classifier & Adaptive & 0.89 & 2.251 & 91.2\%\\
+One-step student & Fixed & Three pulses & --- & 3.000 & 91.6\%\\
+\midrule
+One-step student & Fixed & Confidence & 0.82 & 2.344 & 91.9\%\\
+Direct classifier & Fixed & Confidence & 0.89 & 2.251 & 91.2\%\\
+One-step student & Adaptive & Confidence & 0.83 & 2.404 & 91.8\%\\
+Direct classifier & Adaptive & Confidence & 0.92 & 2.436 & 91.8\%\\
 \bottomrule
 \end{tabular*}
 \end{exhibit}
 
-\subsection{Time from stimulus onset to command receipt}
+With the fixed order, early stopping reduced the student's pulse count by 21.9\% relative to three pulses per cell (Table~\ref{tab:stop}). Adaptive selection used more pulses for both readouts.
+
+\subsection{Classification accuracy at a fixed time budget}
 \label{app:E.3}
-For each of four recorded traces, a second controller read the baseline and first 0.5\,ms, drew 128 parameter sets and sent two current values to a local socket. Including the 0.5\,ms observation, median times were 0.939 and 0.950\,ms. The 95th percentiles were 1.144 and 1.146\,ms.
+We then ran each sequence for up to nine pulses without early stopping. We added measured processing and stimulus selection times to 530\,ms of simulated acquisition per pulse. At each deadline we scored the latest available prediction for every cell.
 
 \begin{exhibit}
-\includegraphics[width=\linewidth]{figures/decision-time.pdf}
-\captionof{figure}{At 1\,ms (dotted lines), the student had selected a current in 94.3\% of 384 decisions from cached traces (a). From pulse onset (b), 80.1\% and 71.2\% of 1,000 commands per run had arrived.}
-\label{fig:latency}
+\includegraphics[width=\linewidth]{figures/accuracy-by-deadline.pdf}
+\captionof{figure}{Accuracy across both test cohorts. The vertical line marks the 1.65\,s deadline and the horizontal line marks 90\% accuracy. Summed evidence adds the log odds from individual pulses. The Gaussian classifier fits a joint distribution to the voltage features in each class.}
+\label{fig:deadline}
 \end{exhibit}
+
+At 1.65\,s the student classified 91.6\% of cells correctly with the optimized order and 86.4\% when we shuffled the pulses after the first (Figure~\ref{fig:deadline}). The direct classifier reached 91.2\% with the optimized order. By 4.95\,s the student reached 95.6\% with either order.
 
 \clearpage
 \subsection{Reproducing the analyses}
@@ -422,7 +453,7 @@ Current amplitudes & \repo{experiments/claim-check/real-scores.json}{Event and c
 Short pulses & \repo{experiments/cross-waveform/protocol.md}{Protocol} \enspace$\cdot$\enspace \repo{experiments/cross-waveform/scores.json}{event scores}\\
 First-spike timing & \repo{experiments/cross-waveform/time-scores.json}{Time scores} \enspace$\cdot$\enspace \repo{experiments/cross-waveform/gain-scores.json}{exploratory gain correction}\\
 Current selection & \repo{experiments/closed-loop/protocol.md}{Protocol} \enspace$\cdot$\enspace \repo{experiments/closed-loop/latency.json}{decision time} \enspace$\cdot$\enspace \repo{experiments/closed-loop/horizon.md}{replanning} \enspace$\cdot$\enspace \repo{experiments/closed-loop/horizon.json}{count error}\\
-Adaptive stopping & \repo{artifacts/active-inference/spectral-workpoints.json}{Thresholds} \enspace$\cdot$\enspace \repo{experiments/active-inference/operating-points.csv}{test cohorts} \enspace$\cdot$\enspace \repo{experiments/active-inference/summary.json}{paired results}\\
+Stopping and deadlines & \repo{artifacts/active-inference/spectral-workpoints.json}{Thresholds} \enspace$\cdot$\enspace \repo{experiments/active-inference/operating-points.csv}{cohort results} \enspace$\cdot$\enspace \repo{experiments/active-inference/summary.json}{pooled results}\\
 Command receipt & \repo{experiments/active-inference/latency.json}{First run} \enspace$\cdot$\enspace \repo{experiments/active-inference/latency-repeat.json}{repeat run} \enspace$\cdot$\enspace \repo{scripts/plot_report_appendix.py}{plotting code}\\
 \bottomrule
 \end{tabular*}
@@ -430,7 +461,7 @@ Command receipt & \repo{experiments/active-inference/latency.json}{First run} \e
 
 }
 \subsection*{Archived results}
-Start in the repository root with the CPU environment in the \repo{README.md}{installation instructions}. We used Python 3.12, PyTorch 2.9.1 and \texttt{sbi} 0.26.1. The first command below limits numerical libraries to a single thread. The next two rebuild the budget and grid summaries and redraw Figures~\ref{fig:five-spikes}, \ref{fig:grid-methods} and~\ref{fig:latency} from the archived data.
+Start in the repository root with the CPU environment in the \repo{README.md}{installation instructions}. We used Python 3.12, PyTorch 2.9.1 and \texttt{sbi} 0.26.1. The first command below limits numerical libraries to a single thread. The next two rebuild the budget and grid summaries and redraw Figures~\ref{fig:five-spikes}, \ref{fig:grid-methods}, \ref{fig:latency} and~\ref{fig:deadline} from the archived data.
 
 \begin{quote}\small\ttfamily
 export OPENBLAS\_NUM\_THREADS=1 OMP\_NUM\_THREADS=1 MKL\_NUM\_THREADS=1\\
